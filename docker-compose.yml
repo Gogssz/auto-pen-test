@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  # LAB TARGET: OWASP Juice Shop
+  juice_shop:
+    image: bkimminich/juice-shop:latest
+    container_name: APT_LAB_JUICE
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  # The Upload Server (Interface)
+  apt_srv:
+    build: ./UploadServer
+    container_name: APT_SRV
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./Uploads:/app/Uploads
+      - ./Reports:/app/Reports
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+
+  # The Interactive Dashboard
+  apt_dash:
+    build: ./Dashboard
+    container_name: APT_DASH
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./Uploads:/app/Uploads
+      - ./Reports:/app/Reports
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+
+  # The Main Orchestrator (Core)
+  apt_main:
+    build: ./Core
+    container_name: APT_MAIN
+    volumes:
+      - ./Uploads:/app/Uploads
+      - ./Reports:/app/Reports
+      - ./Core:/app
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+      - TARGET_URL=http://juice_shop:3000
+      - ALLOWED_DOMAINS=juice_shop,example.com,gogssz.cloud
+      - AUTO_APPROVE=true
+    depends_on:
+      - apt_srv
+      - apt_dash
+      - juice_shop

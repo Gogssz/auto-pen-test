@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APT | Agentic PenTest Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0a0c;
+            --bg-card: #16161a;
+            --accent: #00f2ff;
+            --accent-glow: rgba(0, 242, 255, 0.3);
+            --text-main: #e0e0e0;
+            --text-muted: #888;
+            --critical: #ff4b2b;
+            --high: #ff9d00;
+            --medium: #ffea00;
+            --low: #00ff88;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-dark); color: var(--text-main); overflow-x: hidden; }
+
+        .sidebar {
+            width: 260px; height: 100vh; background: var(--bg-card); position: fixed;
+            border-right: 1px solid rgba(255,255,255,0.05); padding: 2rem 1rem;
+        }
+        .logo { font-size: 1.5rem; font-weight: 700; color: var(--accent); margin-bottom: 3rem; display: flex; align-items: center; gap: 10px; }
+        .nav-item { padding: 1rem; color: var(--text-muted); cursor: pointer; border-radius: 8px; transition: 0.3s; margin-bottom: 0.5rem; list-style: none; }
+        .nav-item:hover, .nav-item.active { background: rgba(0, 242, 255, 0.1); color: var(--accent); }
+
+        .main { margin-left: 260px; padding: 3rem; min-height: 100vh; overflow-y: auto; }
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3rem; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 3rem; }
+        .stat-card { background: var(--bg-card); padding: 1.5rem; border-radius: 16px; border: 1px solid rgba(255,255,255,0.05); }
+        .stat-val { font-size: 2rem; font-weight: 700; color: var(--accent); margin: 0.5rem 0; }
+        .stat-label { color: var(--text-muted); font-size: 0.9rem; text-transform: uppercase; }
+
+        .section-title { font-size: 1.2rem; font-weight: 600; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 10px; }
+        .card { background: var(--bg-card); border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem; border: 1px solid rgba(255,255,255,0.05); }
+        .approval-card { display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--accent); }
+        .btn { padding: 0.6rem 1.2rem; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .btn-approve { background: var(--accent); color: #000; }
+        .btn-approve:hover { box-shadow: 0 0 15px var(--accent-glow); }
+        .btn-reject { background: rgba(255, 255, 255, 0.1); color: #fff; margin-left: 0.5rem; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th { text-align: left; padding: 1rem; color: var(--text-muted); border-bottom: 1px solid rgba(255,255,255,0.05); }
+        td { padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .badge { padding: 0.3rem 0.6rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
+        .badge-info { background: rgba(0, 242, 255, 0.1); color: var(--accent); }
+
+        .pulse { animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            APT CORE
+        </div>
+        <ul>
+            <li class="nav-item active" onclick="showView('overview', this)">Overview</li>
+            <li class="nav-item" onclick="showView('governance', this)">Governance</li>
+            <li class="nav-item" onclick="showView('reports', this)">Reports</li>
+        </ul>
+    </div>
+
+    <div class="main">
+        <!-- OVERVIEW VIEW -->
+        <div id="view-overview" class="view-section active">
+            <div class="header">
+                <h1>Platform Overview</h1>
+                <div id="status-tag" style="color: var(--low); display: flex; align-items: center; gap: 8px;">
+                    <span class="pulse" style="width: 8px; height: 8px; background: var(--low); border-radius: 50%;"></span>
+                    Orchestrator Online
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total Scans</div>
+                    <div class="stat-val" id="stat-total-scans">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Pending Approvals</div>
+                    <div class="stat-val" id="stat-pending" style="color: var(--high);">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Active Agents</div>
+                    <div class="stat-val" id="stat-agents">5</div>
+                </div>
+            </div>
+            
+            <div class="section-title">System Console</div>
+            <div id="console" class="card" style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; height: 300px; overflow-y: auto; background: #000; color: #00ff88; border: 1px solid #333;">
+                <div id="console-logs">
+                    [SYSTEM] Orchestrator standby...<br>
+                    [SYSTEM] Connected to APT_MAIN...<br>
+                    [SYSTEM] Monitoring log stream...<br>
+                </div>
+            </div>
+        </div>
+
+        <!-- GOVERNANCE VIEW -->
+        <div id="view-governance" class="view-section">
+            <div class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                Governance / HITL Approval Queue
+            </div>
+            <div id="approval-list">
+                <!-- Approvals will be loaded here -->
+            </div>
+        </div>
+
+        <!-- REPORTS VIEW -->
+        <div id="view-reports" class="view-section">
+            <div class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Recent Scan Reports
+            </div>
+            <div class="card" style="padding: 0;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ticket ID</th>
+                            <th>Findings</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reports-list">
+                        <!-- Reports will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showView(viewId, element) {
+            // Hide all sections
+            document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+            // Remove active class from all nav items
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            // Show target section
+            const target = document.getElementById('view-' + viewId);
+            if (target) target.classList.add('active');
+            
+            // Set active class on clicked nav item
+            if (element) element.classList.add('active');
+            
+            console.log("Switched to view:", viewId);
+        }
+
+        async function refreshData() {
+            try {
+                const stats = await fetch('/api/stats').then(r => r.json());
+                document.getElementById('stat-total-scans').innerText = stats.total_scans;
+                document.getElementById('stat-pending').innerText = stats.pending_approvals;
+
+                const logData = await fetch('/api/logs').then(r => r.json());
+                const consoleLogs = document.getElementById('console-logs');
+                consoleLogs.innerText = logData.logs;
+                const consoleDiv = document.getElementById('console');
+                consoleDiv.scrollTop = consoleDiv.scrollHeight;
+
+                const approvals = await fetch('/api/approvals').then(r => r.json());
+                const approvalList = document.getElementById('approval-list');
+                approvalList.innerHTML = '';
+                const pending = approvals.filter(a => a.status === 'pending');
+                if (pending.length === 0) {
+                    approvalList.innerHTML = '<div class="card" style="color: var(--text-muted)">No pending actions requiring approval.</div>';
+                }
+                pending.forEach(a => {
+                    approvalList.innerHTML += `
+                        <div class="card approval-card">
+                            <div>
+                                <div style="font-weight: 600; margin-bottom: 0.5rem;">${a.description}</div>
+                                <div style="color: var(--text-muted); font-size: 0.8rem; font-family: 'JetBrains Mono';">Ticket ID: ${a.action_id}</div>
+                            </div>
+                            <div>
+                                <button class="btn btn-approve" onclick="handleAction('${a.action_id}', 'approved')">Approve</button>
+                                <button class="btn btn-reject" onclick="handleAction('${a.action_id}', 'rejected')">Reject</button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                const reports = await fetch('/api/reports').then(r => r.json());
+                const reportsList = document.getElementById('reports-list');
+                reportsList.innerHTML = '';
+                if (reports.length === 0) {
+                    reportsList.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted)">No reports generated yet.</td></tr>';
+                }
+                reports.forEach(r => {
+                    reportsList.innerHTML += `
+                        <tr>
+                            <td>${r.scan_id}</td>
+                            <td>${r.finding_count}</td>
+                            <td><span class="badge badge-info">Completed</span></td>
+                            <td><a href="/reports/${r.filename}" target="_blank" style="color: var(--accent); text-decoration: none;">View Report</a></td>
+                        </tr>
+                    `;
+                });
+            } catch (e) { console.error("Poll error", e); }
+        }
+
+        async function handleAction(action_id, status) {
+            await fetch('/api/approve', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({action_id, status})
+            });
+            refreshData();
+        }
+
+        setInterval(refreshData, 3000);
+        refreshData();
+    </script>
+</body>
+</html>

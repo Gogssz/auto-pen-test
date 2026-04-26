@@ -1,0 +1,1 @@
+admin\napi\nv1\nv2\nconfig\nsetup\nlogin\nlogout\ntest\ndev\n.env\n.git\n.ssh
